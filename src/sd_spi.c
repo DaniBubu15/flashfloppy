@@ -9,15 +9,15 @@
  * See the file COPYING for more details, or visit <http://unlicense.org>.
  */
 
-#if 1
-/* We can now switch to Default Speed (25MHz). Closest we can get is 36Mhz/2 = 
- * 18MHz. */
+#if MCU == STM32F105
+/* Default Speed (25MHz). Closest we can get is 36Mhz/2 = 18MHz. */
 #define DEFAULT_SPEED_DIV SPI_CR1_BR_DIV2 /* 18MHz */
 #define SPI_PIN_SPEED _50MHz
-#else
-/* Best speed I can reliably achieve right now is 9Mbit/s. */
-#define DEFAULT_SPEED_DIV SPI_CR1_BR_DIV4 /* 9MHz */
-#define SPI_PIN_SPEED _10MHz
+#elif MCU == AT32F435
+/* Default Speed (25MHz). Closest we can get is 144Mhz/8 = 18MHz. */
+#define DEFAULT_SPEED_DIV SPI_CR1_BR_DIV8 /* 18MHz */
+#define SPI_PIN_SPEED 1
+//_50MHz
 #endif
 
 #if 0
@@ -293,11 +293,16 @@ static DSTATUS sd_disk_initialize(BYTE pdrv)
     gpio_configure_pin(gpiob, 15, AFO_pushpull(SPI_PIN_SPEED)); /* MOSI */
 
     /* Configure SPI: 8-bit mode, MSB first, CPOL Low, CPHA Leading Edge. */
-    spi->cr2 = 0;
     cr1 = (SPI_CR1_MSTR | /* master */
            SPI_CR1_SSM | SPI_CR1_SSI | /* software NSS */
            SPI_CR1_SPE);
+#if MCU == STM32F105
+    spi->cr2 = 0;
     spi->cr1 = cr1 | SPI_CR1_BR_DIV128; /* ~281kHz (<400kHz) */
+#elif MCU == AT32F435
+    spi->cr2 = 1u<<8;
+    spi->cr1 = cr1; /* ~281kHz (<400kHz) */
+#endif
 
     /* Drain SPI I/O. */
     spi_quiesce(spi);
